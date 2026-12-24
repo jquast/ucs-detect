@@ -413,6 +413,37 @@ def maybe_determine_xtgettcap(term, timeout=1.0, **_kw):
     return result
 
 
+#: OSC number that no terminal defines, so no reply is expected and any
+#: cursor movement is the terminal painting the sequence.
+_OSC_LEAK_NUMBER = '5522'
+
+#: Payload of the leak probe, plain ASCII so a leaked copy advances the cursor.
+_OSC_LEAK_PAYLOAD = 'ucs-detect'
+
+
+def maybe_determine_osc_leak(term, timeout=1.0, **_kw):
+    """Detect terminals that paint unrecognized OSC sequences as text."""
+    leaked = {}
+    for name, terminator in (('bel', '\x07'), ('st', '\x1b\\')):
+        echo(term, term.move_x(0))
+        y_before, x_before = term.get_location(timeout=timeout)
+        if (y_before, x_before) == (-1, -1):
+            continue
+        echo(term, '\x1b]%s;%s%s' % (_OSC_LEAK_NUMBER, _OSC_LEAK_PAYLOAD,
+                                     terminator))
+        y_after, x_after = term.get_location(timeout=timeout)
+        if (y_after, x_after) == (-1, -1):
+            continue
+        leaked[name] = (y_before, x_before) != (y_after, x_after)
+
+    if not leaked:
+        return {}
+    return {
+        'osc-bad-screenleak': any(leaked.values()),
+        'osc_leak': leaked,
+    }
+
+
 def maybe_determine_kitty_graphics(term, timeout=1.0, **_kw):
     """Detect Kitty graphics protocol support, delegating to blessed."""
     return {'kitty_graphics': term.does_kitty_graphics(timeout=timeout)}
@@ -751,6 +782,8 @@ def do_terminal_detection(all_modes=False, cursor_report_delay_ms=0,
         attrs.update(maybe_determine_kitty_keyboard(term, timeout=timeout))
     with _status(writer, term, "XTGETTCAP", bg_rgb, silent=silent):
         attrs.update(maybe_determine_xtgettcap(term, timeout=timeout))
+    with _status(writer, term, "OSC Leak", bg_rgb, silent=silent):
+        attrs.update(maybe_determine_osc_leak(term, timeout=timeout))
     with _status(writer, term, "Kitty Graphics", bg_rgb, silent=silent):
         attrs.update(maybe_determine_kitty_graphics(term, timeout=timeout))
     with _status(writer, term, "iTerm2 Features", bg_rgb, silent=silent):
