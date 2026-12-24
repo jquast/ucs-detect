@@ -63,7 +63,7 @@ Use Cases
 ucs-detect
 ----------
 
-.. figure:: https://dxtz6bzwq9sxx.cloudfront.net/ucs-detect2.gif
+.. figure:: https://jquast.github.io/python-blessed/ucs-detect2.gif
    :alt: video demonstration of running ucs-detect
 
 ``ucs-detect`` is the primary testing tool. It tests a terminal emulator's
@@ -120,7 +120,7 @@ Notable CLI options:
 ucs-browser
 -----------
 
-.. figure:: https://dxtz6bzwq9sxx.cloudfront.net/ucs-browser.gif
+.. figure:: https://jquast.github.io/python-blessed/ucs-browser.gif
    :alt: video demonstration of running ucs-detect
 
 ``ucs-browser`` is an interactive terminal browser for visually inspecting
